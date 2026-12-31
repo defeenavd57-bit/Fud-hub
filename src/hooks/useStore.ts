@@ -15,7 +15,11 @@ const MODE_STORAGE_KEY = 'saffron_olive_fulfillment_v1';
 const PROMO_STORAGE_KEY = 'saffron_olive_promo_v1';
 const RESERVATION_STORAGE_KEY = 'saffron_olive_reservation_v1';
 
-function readStorage<T>(key: string, fallback: T): T {
+function readStorage<T>(
+  key: string,
+  fallback: T,
+  validator?: (value: unknown) => value is T
+): T {
   if (typeof window === 'undefined') {
     return fallback;
   }
@@ -24,11 +28,43 @@ function readStorage<T>(key: string, fallback: T): T {
     if (!raw) {
       return fallback;
     }
-    return JSON.parse(raw) as T;
+    const parsed: unknown = JSON.parse(raw);
+    if (validator && !validator(parsed)) {
+      return fallback;
+    }
+    return parsed as T;
   } catch {
     return fallback;
   }
 }
+
+const isOrderLineArray = (value: unknown): value is OrderLineItem[] =>
+  Array.isArray(value) &&
+  value.every(
+    (entry) =>
+      entry &&
+      typeof entry === 'object' &&
+      typeof (entry as OrderLineItem).lineId === 'string' &&
+      typeof (entry as OrderLineItem).dishId === 'string' &&
+      typeof (entry as OrderLineItem).unitPrice === 'number' &&
+      typeof (entry as OrderLineItem).quantity === 'number'
+  );
+
+const isStringArray = (value: unknown): value is string[] =>
+  Array.isArray(value) && value.every((entry) => typeof entry === 'string');
+
+const isFulfillmentMode = (value: unknown): value is FulfillmentMode =>
+  value === 'delivery' || value === 'pickup';
+
+const isNullableString = (value: unknown): value is string | null =>
+  value === null || typeof value === 'string';
+
+const isNullableReservation = (value: unknown): value is TableReservation | null =>
+  value === null ||
+  (typeof value === 'object' &&
+    value !== null &&
+    typeof (value as TableReservation).confirmationCode === 'string' &&
+    typeof (value as TableReservation).guestName === 'string');
 
 export interface HydratedOrderItem extends OrderLineItem {
   dish: MenuDish;
@@ -48,19 +84,23 @@ export interface AddDishPayload {
 
 export function useStore() {
   const [bagItems, setBagItems] = useState<OrderLineItem[]>(() =>
-    readStorage<OrderLineItem[]>(BAG_STORAGE_KEY, [])
+    readStorage<OrderLineItem[]>(BAG_STORAGE_KEY, [], isOrderLineArray)
   );
   const [favoriteIds, setFavoriteIds] = useState<string[]>(() =>
-    readStorage<string[]>(FAVORITES_STORAGE_KEY, [])
+    readStorage<string[]>(FAVORITES_STORAGE_KEY, [], isStringArray)
   );
   const [fulfillmentMode, setFulfillmentMode] = useState<FulfillmentMode>(() =>
-    readStorage<FulfillmentMode>(MODE_STORAGE_KEY, 'delivery')
+    readStorage<FulfillmentMode>(MODE_STORAGE_KEY, 'delivery', isFulfillmentMode)
   );
   const [appliedPromoCode, setAppliedPromoCode] = useState<string | null>(() =>
-    readStorage<string | null>(PROMO_STORAGE_KEY, null)
+    readStorage<string | null>(PROMO_STORAGE_KEY, null, isNullableString)
   );
   const [lastReservation, setLastReservation] = useState<TableReservation | null>(() =>
-    readStorage<TableReservation | null>(RESERVATION_STORAGE_KEY, null)
+    readStorage<TableReservation | null>(
+      RESERVATION_STORAGE_KEY,
+      null,
+      isNullableReservation
+    )
   );
 
   useEffect(() => {
