@@ -1,0 +1,6 @@
+{
+  "name": "AuraStore",
+  "description": "Curated minimalist essentials, precision audio, and architectural home objects with a companion mobile shopping app.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
