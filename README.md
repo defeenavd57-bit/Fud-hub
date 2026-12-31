@@ -44,8 +44,20 @@ npm run preview
    - Open your GitHub repository → **Settings → Pages**.
    - Under **Build and deployment → Source**, select **GitHub Actions**.
 3. **Automatic deployment**:
-   - `.github/workflows/deploy.yml` builds `./dist` using relative asset paths (`base: './'` in `vite.config.ts`) and deploys it automatically on every push to `main`.
+   - `.github/workflows/deploy.yml` builds `./dist` using Node 22 and relative asset paths (`base: './'` in `vite.config.ts`), disables Jekyll with `.nojekyll`, and deploys automatically on every push to `main` or `master`.
    - Your site will be live at `https://<your-username>.github.io/<repo-name>/`.
+
+### Fixing a Blank White Screen on GitHub Pages
+
+If your GitHub Pages URL shows a blank white screen, verify these three settings:
+
+1. **Set Pages Source to GitHub Actions (Most Common Cause):**
+   - Go to **Repository → Settings → Pages → Build and deployment → Source**.
+   - Select **GitHub Actions** (NOT *Deploy from a branch* — serving the raw repository root makes the browser request `/src/main.tsx`, which returns 404).
+2. **Confirm the Actions Workflow Passed:**
+   - Open the **Actions** tab and confirm **Deploy Saffron & Olive to GitHub Pages** has a green checkmark. If it has not run yet, click **Run workflow**.
+3. **Hard Refresh After Deployment:**
+   - Wait ~1 minute after the green checkmark and press `Ctrl+Shift+R` (`Cmd+Shift+R` on Mac) so your browser fetches the newly built `./assets/` bundle.
 
 ## Project Structure
 
